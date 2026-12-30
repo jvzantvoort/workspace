@@ -1,0 +1,67 @@
+# shellcheck shell=bash
+#
+# Activates the workspace, for bash and zsh. This file must be sourced:
+#
+#   source .workspace/bin/activate
+#
+# Use "deactivate" to leave the workspace. If something else redefined that
+# (a python venv does) use "workspace_deactivate".
+#
+# Set WORKSPACE_DISABLE_PROMPT to keep the prompt as it is.
+
+# leave the workspace that is active in this shell
+if command -v workspace_deactivate >/dev/null 2>&1; then
+    workspace_deactivate
+fi
+
+_ws_old_path="${PATH}"
+_ws_old_ps1="${PS1-}"
+_ws_old_name="${WORKSPACE-}"
+_ws_old_dir="${WSDIR-}"
+
+workspace_deactivate() {
+    # bash.env and zsh.env can define this to undo what they did
+    if command -v workspace_on_deactivate >/dev/null 2>&1; then
+        workspace_on_deactivate
+        unset -f workspace_on_deactivate
+    fi
+
+    export PATH="${_ws_old_path}"
+    PS1="${_ws_old_ps1}"
+    # set if the shell was started from an active workspace
+    if [ -n "${_ws_old_name}" ]; then
+        export WORKSPACE="${_ws_old_name}"
+        export WSDIR="${_ws_old_dir}"
+    else
+        unset WORKSPACE WSDIR
+    fi
+
+    unset _ws_old_path _ws_old_ps1 _ws_old_name _ws_old_dir
+    unset -f workspace_deactivate
+    if command -v deactivate >/dev/null 2>&1; then
+        unset -f deactivate
+    fi
+    hash -r 2>/dev/null || true
+}
+
+deactivate() { workspace_deactivate; }
+
+export WORKSPACE='{{ .name }}'
+export WSDIR={{ .dir }}
+export PATH="${WSDIR}/.workspace/bin:${PATH}"
+
+if [ -z "${WORKSPACE_DISABLE_PROMPT-}" ]; then
+    PS1="(${WORKSPACE}) ${PS1-}"
+fi
+
+if [ -n "${ZSH_VERSION-}" ]; then
+    _ws_env="${WSDIR}/.workspace/zsh.env"
+else
+    _ws_env="${WSDIR}/.workspace/bash.env"
+fi
+if [ -r "${_ws_env}" ]; then
+    # shellcheck disable=SC1090
+    . "${_ws_env}"
+fi
+unset _ws_env
+hash -r 2>/dev/null || true

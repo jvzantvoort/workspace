@@ -1,0 +1,7 @@
+/build/
+/workspace
+/graphify-out/
+*.bak
+*.swp
+*.test
+*.out

@@ -1,0 +1,61 @@
+name: Release
+
+# Pushing a tag like v1.2.3 creates the release with its assets
+on:
+  push:
+    tags: [ 'v[0-9]+.[0-9]+.[0-9]+' ]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test before release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go mod verify
+      - run: go vet ./...
+      - run: go test -race ./...
+      # Not tracked by Dependabot: bump by hand (also in security.yml)
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  release:
+    name: Release
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # to create the release
+      id-token: write      # to sign the build provenance attestation
+      attestations: write  # to store the build provenance attestation
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # keep this list the same as in ci.yml
+      - name: Build packages
+        run: |
+          for platform in linux/amd64 linux/arm64 linux/386 darwin/amd64 darwin/arm64; do
+            ./build.sh package "${platform%/*}" "${platform#*/}"
+          done
+
+      # not available for private repositories of personal accounts
+      - name: Attest build provenance
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: build/release/*.tar.gz
+
+      # in one step, so the release never exists without its assets
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" --verify-tag --generate-notes build/release/*
