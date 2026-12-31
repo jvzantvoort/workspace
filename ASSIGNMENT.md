@@ -132,6 +132,27 @@ Global Flags:
   -v, --verbose   Verbose logging
 ```
 
+### setup
+
+Creates the directories and files to start using the tool. What already
+exists is not changed, so it can be repeated.
+
+```
+Usage:
+  workspace setup [flags]
+
+Flags:
+  -h, --help      help for setup
+```
+
+Steps:
+
+- create ~/.local/state/workspace/
+- create ~/.config/workspace/templates/
+- copy the embedded default template to the "default" template in that
+  directory, skipping files that exist
+- create the base_dir of the default template
+
 ### create
 
 ```

@@ -73,26 +73,38 @@ func (m *Manager) Create(ctx context.Context, opts CreateOptions) (Workspace, er
 }
 
 func destination(opts CreateOptions, tmpl Template) (string, error) {
-	dir := opts.Destination
-	if dir == "" {
-		base := tmpl.Config.BaseDir
-		if base == "" {
-			base = DefaultBaseDir
-		}
-		dir = filepath.Join(base, opts.Name)
+	var dir string
+	var err error
+	if opts.Destination == "" {
+		dir, err = tmpl.baseDir()
+		dir = filepath.Join(dir, opts.Name)
+	} else {
+		dir, err = expandHome(opts.Destination)
 	}
-	dir, err := expandHome(dir)
 	if err != nil {
 		return "", err
-	}
-	if opts.Destination == "" && !filepath.IsAbs(dir) {
-		return "", fmt.Errorf("template %s: base_dir %q is not an absolute path", tmpl.Name, tmpl.Config.BaseDir)
 	}
 	if dir, err = filepath.Abs(dir); err != nil {
 		return "", err
 	}
 	if strings.ContainsAny(dir, "\r\n") {
 		return "", fmt.Errorf("invalid destination %q", dir)
+	}
+	return dir, nil
+}
+
+// baseDir returns the absolute path of where the template creates workspaces
+func (t Template) baseDir() (string, error) {
+	base := t.Config.BaseDir
+	if base == "" {
+		base = DefaultBaseDir
+	}
+	dir, err := expandHome(base)
+	if err != nil {
+		return "", err
+	}
+	if !filepath.IsAbs(dir) {
+		return "", fmt.Errorf("template %s: base_dir %q is not an absolute path", t.Name, base)
 	}
 	return dir, nil
 }
