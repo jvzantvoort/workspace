@@ -15,6 +15,7 @@ or download a release. After that `workspace upgrade` installs newer releases.
 ## Usage
 
 ```sh
+workspace setup             # once, creates the directories and default template
 workspace create myproject -d "What it is about"
 source ~/Workspace/myproject/.workspace/bin/activate
 
@@ -36,6 +37,17 @@ in lexical order, for the tasks `setup`, `update`, `backup` and `destroy`.
 If a repository cannot be cloned during `create`, the workspace is kept but its
 setup tasks are not executed. `workspace update` clones the repository, but
 does not execute the setup tasks.
+
+### Setup
+
+`setup` creates what does not exist yet, and never changes what does:
+
+- `~/.local/state/workspace/`, where workspaces are registered
+- `~/.config/workspace/templates/default/`, a copy of the embedded default
+  template for you to change. It is used instead of the embedded one.
+- the `base_dir` of the default template, `~/Workspace` unless changed
+
+It is optional: the other commands also create the directories they need.
 
 ### Activation
 

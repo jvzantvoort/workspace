@@ -1,3 +1,9 @@
 ---
 description: Empty workspace
 version: "1.0.0"
+# base_dir: ~/Workspace             # where workspaces are created
+# root: git@github.com:me/root.git  # cloned first, as the workspace directory
+# variables:                        # questions, use as {{ .author }}
+#   - name: author
+#     description: Name of the author
+#     default: me

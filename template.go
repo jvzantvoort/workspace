@@ -82,6 +82,11 @@ func loadTemplate(name, source string, contents fs.FS) (Template, error) {
 	return tmpl, nil
 }
 
+// embeddedDefault returns the files of the embedded default template
+func embeddedDefault() (fs.FS, error) {
+	return fs.Sub(embedded, "embedded/default")
+}
+
 // Template returns the template with the given name. The embedded default
 // template is used if there is no local template named "default".
 func (m *Manager) Template(name string) (Template, error) {
@@ -97,7 +102,7 @@ func (m *Manager) Template(name string) (Template, error) {
 	if name != DefaultTemplate {
 		return Template{}, fmt.Errorf("template %s does not exist", name)
 	}
-	contents, err := fs.Sub(embedded, "embedded/default")
+	contents, err := embeddedDefault()
 	if err != nil {
 		return Template{}, err
 	}

@@ -129,6 +129,53 @@ func TestParseRepos(t *testing.T) {
 	}
 }
 
+func TestSetup(t *testing.T) {
+	m, home := testManager(t)
+	config := filepath.Join(m.TemplateDir, "default", "workspace.yaml")
+	want := []string{m.RegistryDir, m.TemplateDir, filepath.Dir(config), config, filepath.Join(home, "Workspace")}
+	for _, created := range []bool{true, false} {
+		paths, err := m.Setup()
+		must(t, err)
+		if len(paths) != len(want) {
+			t.Fatalf("Setup() = %v, want %v", paths, want)
+		}
+		for i, path := range paths {
+			if path != (SetupPath{want[i], created}) || !exists(path.Path) {
+				t.Errorf("got %+v, want %s, created %v", path, want[i], created)
+			}
+		}
+	}
+	tmpl, err := m.Template(DefaultTemplate)
+	must(t, err)
+	if tmpl.Source != filepath.Dir(config) {
+		t.Errorf("Source = %q", tmpl.Source)
+	}
+	_, err = m.Create(context.Background(), CreateOptions{Name: "one"})
+	must(t, err)
+}
+
+func TestSetupKeepsTemplate(t *testing.T) {
+	m, home := testManager(t)
+	content := "base_dir: ~/elsewhere\n"
+	addTemplate(t, m, "default", map[string]string{"workspace.yaml": content})
+	_, err := m.Setup()
+	must(t, err)
+	if got := read(t, filepath.Join(m.TemplateDir, "default/workspace.yaml")); got != content {
+		t.Errorf("template is changed to %q", got)
+	}
+	if !exists(filepath.Join(home, "elsewhere")) || exists(filepath.Join(home, "Workspace")) {
+		t.Error("base_dir of the existing template is not used")
+	}
+}
+
+func TestSetupNotADirectory(t *testing.T) {
+	m, _ := testManager(t)
+	write(t, m.RegistryDir, "", 0o644)
+	if _, err := m.Setup(); err == nil {
+		t.Error("expected an error")
+	}
+}
+
 func TestCreateDefault(t *testing.T) {
 	m, home := testManager(t)
 	ws, err := m.Create(context.Background(), CreateOptions{Name: "one", Description: "First: one"})
