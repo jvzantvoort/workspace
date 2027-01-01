@@ -96,6 +96,9 @@ if err != nil {
 ws, err := manager.Create(ctx, workspace.CreateOptions{Name: "myproject"})
 ```
 
+`manager.Adopt` turns an existing directory into a workspace by adding only the
+`.workspace` directory. `workspace.FindRepos` finds the repositories in it.
+
 The library does not prompt: questions and confirmations are callbacks. The
 `update` package upgrades any application released on GitHub with the same asset
 names.

@@ -199,16 +199,7 @@ func (m *Manager) cloneRoot(ctx context.Context, ws Workspace, url string) error
 	if _, err := os.Lstat(ws.MetaPath()); err == nil {
 		return fmt.Errorf("root repository %s already contains %s", url, MetaDirName)
 	}
-	info := filepath.Join(ws.Dir, ".git", "info")
-	if err := os.MkdirAll(info, 0o750); err != nil {
-		return err
-	}
-	fh, err := os.OpenFile(filepath.Join(info, "exclude"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) // #nosec G304 - path in the new clone
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintf(fh, "\n/%s/\n", MetaDirName)
-	return errors.Join(err, fh.Close())
+	return excludeMeta(ctx, ws.Dir)
 }
 
 // writeDefaults creates the metadata directory and its default targets
